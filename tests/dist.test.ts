@@ -692,6 +692,32 @@ describe('the checklist text rules (STEP-0073)', () => {
   });
 });
 
+// Ad networks read `app-ads.txt` at the root of the website a store listing names,
+// and only buy ad space from the accounts it lists. A missing file, a broken line
+// or Google's sample account all read as "not this studio's", with no error shown
+// anywhere (developers.google.com/admob/android/next-gen/app-ads, 2026-12-13).
+describe('the ads file at the root (plan 0022)', () => {
+  it("lists only whole records, and Google's is the studio's own account", () => {
+    const path = join(DIST, 'app-ads.txt');
+    expect(existsSync(path), 'dist/app-ads.txt is missing').toBe(true);
+    const records = readFileSync(path, 'utf-8')
+      .split('\n')
+      .map((line) => line.replace(/#.*/, '').trim())
+      .filter(Boolean)
+      .map((line) => line.split(',').map((field) => field.trim()));
+    for (const record of records) {
+      expect(record.length, record.join(', ')).toBeGreaterThanOrEqual(3);
+      expect(record[0], 'the ad system is a domain').toMatch(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/);
+      expect(record[2], 'the account is direct or a reseller').toMatch(/^(DIRECT|RESELLER)$/);
+      // Google's sample account earns nothing for anyone.
+      expect(record[1], "Google's sample account").not.toBe('pub-3940256099942544');
+    }
+    expect(records.filter(([system]) => system === 'google.com')).toEqual([
+      ['google.com', 'pub-8943425955860167', 'DIRECT', 'f08c47fec0942fa0'],
+    ]);
+  });
+});
+
 // The Spectrum swap retired the graphite ground #16171b for --bg, but the
 // gallery arrows kept it hardcoded as rgba(22, 23, 27, 0.78) (issue 0005), so a
 // palette change never reached them. Every stylesheet and page a visitor loads
