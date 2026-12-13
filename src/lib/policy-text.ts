@@ -63,12 +63,14 @@ export function storedLabelText(): string {
  * "How your data is protected".
  *
  * Three cases, in order of how much they can promise. Local-only storage is the
- * strongest claim available and is stated first; a product that holds nothing
+ * strongest claim available and is stated first, but only for a product that
+ * collects nothing: one with both a save and ads does send something, so
+ * "nothing is uploaded" would be false (plan 0022). A product that holds nothing
  * anywhere is next; a product that does hold something gets the honest hedge,
  * including the sentence saying no storage is ever completely secure.
  */
 export function protectionText({ collectsData, storesLocally, subject }: PolicyFacts): string {
-  if (storesLocally) {
+  if (storesLocally && !collectsData) {
     return "Everything above stays on your device. Because nothing is uploaded to a server, there's no central copy to be breached, leaked, or handed over to anyone.";
   }
   if (collectsData) {

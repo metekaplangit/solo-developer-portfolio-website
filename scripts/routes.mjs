@@ -39,6 +39,7 @@ export const ROUTES = Object.freeze([
   { path: '/privacy/sole-focus/', tag: '@privacy-sole-focus', name: "Sole Focus's privacy policy", file: 'privacy-sole-focus' },
   { path: '/privacy/magic-notes/', tag: '@privacy-magic-notes', name: "Magic Notes's privacy policy", file: 'privacy-magic-notes' },
   { path: '/privacy/waypost-words/', tag: '@privacy-waypost-words', name: "Waypost Words's privacy policy", file: 'privacy-waypost-words' },
+  { path: '/privacy/brindleaf/', tag: '@privacy-brindleaf', name: "Brindleaf's privacy policy", file: 'privacy-brindleaf' },
   { path: '/404', tag: '@not-found', name: 'the not-found page', file: 'not-found' },
 ]);
 

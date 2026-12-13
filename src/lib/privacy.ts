@@ -25,3 +25,17 @@ export function productPolicyEntries<T extends { data: { productId: string } }>(
 ): T[] {
   return entries.filter((e) => e.data.productId !== GLOBAL_POLICY_ID);
 }
+
+/**
+ * The address of every product policy whose product has no file on the site yet.
+ *
+ * A policy has to be up before its store listing is sent in, so it goes live
+ * first, reachable by its address only: no list shows it, it says `noindex`, and
+ * the site map leaves it out. Adding the product's own file is what lists it, so
+ * nobody has to remember to (plan 0022).
+ */
+export function unlistedPolicyPaths(policyIds: string[], productIds: string[]): string[] {
+  return policyIds
+    .filter((id) => id !== GLOBAL_POLICY_ID && !productIds.includes(id))
+    .map((id) => `/privacy/${id}/`);
+}

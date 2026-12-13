@@ -692,6 +692,82 @@ describe('the checklist text rules (STEP-0073)', () => {
   });
 });
 
+// A game's privacy policy has to be up before its store listing is sent in, and a
+// shipped build opens it, so it goes live while nothing else about the product is
+// public. Until the product has a file of its own the page is reachable by its
+// address only; the day it has one, it joins the lists and the search engines by
+// itself (plan 0022).
+describe('a policy whose product is not on the site yet', () => {
+  const ids = (dir: string) => readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => f.replace(/\.md$/, ''));
+  const products = new Set(ids('src/content/products'));
+  const policies = ids('src/content/policies').filter((id) => id !== 'global');
+  const sitemap = () => readFileSync(join(DIST, 'sitemap-0.xml'), 'utf-8');
+
+  it('has policies to check', () => expect(policies.length).toBeGreaterThan(2));
+
+  for (const id of policies) {
+    const route = `/privacy/${id}/`;
+    const listed = products.has(id);
+    it(`${listed ? 'lists' : 'keeps out of every list, the site map and search'} ${route}`, () => {
+      const html = built.find(([r]) => r === route)![1];
+      const linkedFrom = built.filter(([r, page]) => r !== route && page.includes(`href="${route}"`)).map(([r]) => r);
+      expect(/<meta name="robots" content="noindex"/.test(html), 'noindex').toBe(!listed);
+      expect(sitemap().includes(`${SITE}${route}`), 'in the site map').toBe(listed);
+      if (listed) expect(linkedFrom).toContain('/privacy/');
+      else expect(linkedFrom).toEqual([]);
+      // Listed or not, it is the address a store and a shipped build carry.
+      expect(html).toContain(`<link rel="canonical" href="${SITE}${route}"`);
+    });
+  }
+});
+
+// The shared layout fills in lines of its own, written when no product collected
+// anything. On a policy that does collect, each one is a false promise in the
+// studio's name that nothing else would catch (plan 0022).
+describe('a policy that collects data never carries a line that says otherwise', () => {
+  const plain = (html: string) =>
+    html.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|\u00a0/g, ' ').replace(/&#39;|&#x27;|\u2019/g, "'").replace(/\s+/g, ' ');
+  const DENIALS = [
+    /minimal data/i,
+    /no data collected/i,
+    /no third-party sharing/i,
+    /nothing is uploaded/i,
+    /stays on your device\. Because/i,
+    /stored only on your device/i,
+    /never for advertising/i,
+    /never shared with/i,
+    /must protect it the same way/i,
+    /isn't shared with anyone/i,
+    /because we hold none/i,
+    /collects no personal data/i,
+  ];
+
+  it('on every built policy', () => {
+    const collecting = readdirSync('src/content/policies')
+      .filter((f) => /^dataCollected:\s*\n\s+-/m.test(readFileSync(join('src/content/policies', f), 'utf-8')))
+      .map((f) => `/privacy/${f.replace(/\.md$/, '')}/`);
+    expect(collecting.length, 'no policy collects anything, so this checks nothing').toBeGreaterThan(0);
+    const wrong = collecting.flatMap((route) => {
+      const text = plain(built.find(([r]) => r === route)![1]);
+      return DENIALS.filter((re) => re.test(text)).map((re) => `${route}: ${text.match(re)![0]}`);
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  // What Google Play asks a policy to hold (User Data policy, 2026-12-13): the
+  // app's or the developer's name, a contact, who receives data, and how it is
+  // kept and deleted. The game's Settings opens this exact address.
+  it("serves Brindleaf's policy at the address the game opens, with what Google Play asks for", () => {
+    const html = built.find(([r]) => r === '/privacy/brindleaf/')![1];
+    const text = plain(html);
+    expect(text).toContain('Brindleaf Privacy Policy');
+    for (const said of ['MetKap Studio', 'Google AdMob', 'Google Play', 'advertising ID', 'Reset progress', 'support@metkapstudio.com']) {
+      expect(text, said).toContain(said);
+    }
+    expect(html).toContain('href="https://policies.google.com/technologies/partner-sites"');
+  });
+});
+
 // Ad networks read `app-ads.txt` at the root of the website a store listing names,
 // and only buy ad space from the accounts it lists. A missing file, a broken line
 // or Google's sample account all read as "not this studio's", with no error shown

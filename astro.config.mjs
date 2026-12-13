@@ -3,14 +3,20 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
 import satteriTie from './src/lib/satteri-tie.ts';
+import { unlistedPolicyPaths } from './src/lib/privacy.ts';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 /** The source files that shape every content entry, fingerprinted — see `markdown` below. */
 const RULE_DIGEST = createHash('sha256')
   .update(['./src/lib/typography.ts', './src/lib/satteri-tie.ts', './src/content/schema.ts'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf-8')).join('\0'))
   .digest('hex')
   .slice(0, 12);
+
+/** The content files in a folder, by name — the id each product and policy goes by. */
+const contentIds = (/** @type {string} */ folder) =>
+  readdirSync(new URL(`./src/content/${folder}/`, import.meta.url)).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
+const UNLISTED = unlistedPolicyPaths(contentIds('policies'), contentIds('products'));
 
 // Zero-cost, fully static configuration.
 // Guardrails (see docs/ARCHITECTURE.md, docs/DEPLOYMENT.md):
@@ -158,6 +164,7 @@ export default defineConfig({
     build: { cssCodeSplit: false },
   },
   // Build-time only; @astrojs/sitemap emits static XML (no runtime service).
-  // The game's old addresses only forward to its new ones, so they stay out.
-  integrations: [sitemap({ filter: (page) => !page.includes('/wander-words/') })],
+  // The game's old addresses only forward to its new ones, so they stay out, and
+  // so does a policy that is up before its product is.
+  integrations: [sitemap({ filter: (page) => !page.includes('/wander-words/') && !UNLISTED.includes(new URL(page).pathname) })],
 });

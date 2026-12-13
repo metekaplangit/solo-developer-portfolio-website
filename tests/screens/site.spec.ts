@@ -1442,6 +1442,7 @@ test('the privacy index holds its geometry @privacy-index', () => holdsGeometry(
 test("Sole Focus's privacy policy holds its geometry @privacy-sole-focus", () => holdsGeometry('/privacy/sole-focus/'));
 test("Magic Notes's privacy policy holds its geometry @privacy-magic-notes", () => holdsGeometry('/privacy/magic-notes/'));
 test("Waypost Words's privacy policy holds its geometry @privacy-waypost-words", () => holdsGeometry('/privacy/waypost-words/'));
+test("Brindleaf's privacy policy holds its geometry @privacy-brindleaf", () => holdsGeometry('/privacy/brindleaf/'));
 test('the not-found page holds its geometry @not-found', () => holdsGeometry('/404'));
 
 // The titles above are hand-written, so they can drift from the table they are

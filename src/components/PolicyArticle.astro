@@ -79,7 +79,7 @@ const list = {
 // product lacks, which the studio never makes because a later release may add
 // it (STUDIO.md, 10 September 2026).
 const chips: { label: string; ok: boolean }[] = [
-  { label: collectsData ? 'Minimal data collected' : 'No data collected', ok: !collectsData },
+  { label: collectsData ? 'Some data collected' : 'No data collected', ok: !collectsData },
   ...(policy.hasAccounts ? [{ label: 'Account-based', ok: false }] : []),
   { label: hasThirdParties ? 'Uses named services' : 'No third-party sharing', ok: !hasThirdParties },
 ];
@@ -128,11 +128,7 @@ const chips: { label: string; ok: boolean }[] = [
         <section class="sheet-row">
           <h2 class="sheet-title">How we use it</h2>
           <div class="sec-body">
-          {list.dataUse.length > 0 ? (
-            <ul>{list.dataUse.map((d) => <li>{d}</li>)}</ul>
-          ) : (
-            <p class="sec-plain">{tie('Only as described above — never for advertising, profiling, or tracking.')}</p>
-          )}
+          <ul>{list.dataUse.map((d) => <li>{d}</li>)}</ul>
           </div>
         </section>
       )
@@ -156,9 +152,10 @@ const chips: { label: string; ok: boolean }[] = [
         hasThirdParties ? (
           <>
             <ul>{list.thirdPartyServices.map((d) => <li>{d}</li>)}</ul>
-            <p class="sec-note">
-              {tie('Any third party that touches this data must protect it the same way this policy describes. It is never shared with third-party AI services.')}
-            </p>
+            {/* Only what the policy itself says. A ready-made line here once
+                promised how every named service behaves, which no shared layout
+                can know (plan 0022). */}
+            {o.sharing && <p class="sec-note">{tie(o.sharing)}</p>}
           </>
         ) : (
           <p class="sec-plain">

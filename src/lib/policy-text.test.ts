@@ -31,7 +31,7 @@ describe('policyFacts', () => {
   });
 
   it('reads collection and local storage from the arrays that carry them', () => {
-    const f = policyFacts(parse({ dataCollected: ['email'], storedLocally: ['settings'] }));
+    const f = policyFacts(parse({ dataCollected: ['email'], dataUse: ['Answering you'], storedLocally: ['settings'] }));
     expect(f).toMatchObject({ collectsData: true, storesLocally: true });
   });
 });
@@ -46,10 +46,19 @@ describe('the generated defaults', () => {
   });
 
   it('makes the strongest honest claim available for local-only storage', () => {
-    const t = protectionText({ collectsData: true, storesLocally: true, subject: 'This app' });
+    const t = protectionText({ collectsData: false, storesLocally: true, subject: 'This app' });
     expect(t).toContain('stays on your device');
     // The point of the local-only case: there is nothing central to breach.
     expect(t).toContain('no central copy');
+  });
+
+  // Until plan 0022 keeping something on the device won over collecting data, so
+  // a game with a save and ads would have said nothing is uploaded to a server.
+  it('never says nothing leaves the device for a policy that collects data', () => {
+    for (const storesLocally of [true, false]) {
+      const t = protectionText({ collectsData: true, storesLocally, subject: 'This app' });
+      expect(t).not.toMatch(/nothing is uploaded|no central copy|keeps nothing/);
+    }
   });
 
   it('hedges honestly when data IS held, and says so', () => {
@@ -101,6 +110,15 @@ describe('resolveSection', () => {
     // Without this, overridden prose would be the one text on the site allowed
     // to end a line on a stray short word.
     expect(resolveSection('Written by a person.', 'x')).toContain(' ');
+  });
+});
+
+describe('a policy that collects data', () => {
+  it('must say what it uses the data for, rather than fall back on a ready-made line', () => {
+    expect(privacyPolicyEntrySchema.safeParse({ ...base, dataCollected: ['email'] }).success).toBe(false);
+    expect(
+      privacyPolicyEntrySchema.safeParse({ ...base, dataCollected: ['email'], dataUse: ['Answering you'] }).success,
+    ).toBe(true);
   });
 });
 

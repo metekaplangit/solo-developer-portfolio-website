@@ -187,8 +187,8 @@ export const privacyPolicyEntrySchema = z.object({
   title: z.string().min(1),
   lastUpdated: z.coerce.date(),
   dataCollected: z.array(z.string()).default([]),
-  // Apple 5.1.1(i): all USES of collected data. Empty is fine when nothing is
-  // collected.
+  // Apple 5.1.1(i): all USES of collected data. Empty only when nothing is
+  // collected — checked below, because the page has no line to fall back on.
   dataUse: z.array(z.string()).default([]),
   dataNotCollected: z.array(z.string()).default([]),
   thirdPartyServices: z.array(z.string()).default([]),
@@ -236,6 +236,8 @@ export const privacyPolicyEntrySchema = z.object({
     .object({
       /** "What we collect", when the policy collects nothing. */
       collected: z.string().min(1).optional(),
+      /** The note under the named services in "Third-party sharing". No default. */
+      sharing: z.string().min(1).optional(),
       /** The line above the list of what is kept on the device. */
       storedLabel: z.string().min(1).optional(),
       /** "How your data is protected". */
@@ -250,6 +252,9 @@ export const privacyPolicyEntrySchema = z.object({
       changes: z.string().min(1).optional(),
     })
     .default({}),
+}).refine((p) => p.dataCollected.length === 0 || p.dataUse.length > 0, {
+  path: ['dataUse'],
+  message: 'a policy that collects data must say what it uses the data for',
 });
 export type PrivacyPolicyEntry = z.infer<typeof privacyPolicyEntrySchema>;
 export type PolicySections = PrivacyPolicyEntry['sections'];

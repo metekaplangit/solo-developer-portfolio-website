@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { canonicalPrivacyUrl, productPolicyEntries } from './privacy';
+import { canonicalPrivacyUrl, productPolicyEntries, unlistedPolicyPaths } from './privacy';
 import type { Product, PrivacyPolicyEntry } from '../content/schema';
 
 function product(overrides: Partial<Product>): Product {
@@ -75,5 +75,12 @@ describe('productPolicyEntries', () => {
       'aurora-notes',
       'pixel-drift',
     ]);
+  });
+});
+
+describe('unlistedPolicyPaths', () => {
+  it('names only a policy whose product is not on the site yet, and never the website policy', () => {
+    expect(unlistedPolicyPaths(['global', 'aurora-notes', 'pixel-drift'], ['aurora-notes'])).toEqual(['/privacy/pixel-drift/']);
+    expect(unlistedPolicyPaths(['global', 'aurora-notes'], ['aurora-notes'])).toEqual([]);
   });
 });
