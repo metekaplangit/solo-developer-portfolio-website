@@ -15,6 +15,10 @@ In the retired record below, internal-only work (docs, checkpoints, refactors,
 this initialization) is traceable via Step IDs and commits and did not consume
 one.
 
+## v0.71.3
+
+- Brindleaf's page shows the game's own pictures from its Google Play set
+
 ## v0.71.2
 
 - Check plan 0023 landed, and fix what did not

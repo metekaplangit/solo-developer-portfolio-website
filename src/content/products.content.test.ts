@@ -378,6 +378,12 @@ describe('every product, released or waiting', () => {
         expect(p.releaseDate, 'no release date before release').toBeUndefined();
       }
       if (p.icon) expect(existsSync(join(root, 'public', p.icon.path)), p.icon.path).toBe(true);
+      // Every picture a page shows is a real file under src/assets/<product>/screenshots/,
+      // where the gallery's glob finds it, with words saying what it shows.
+      for (const shot of p.screenshots) {
+        expect(existsSync(join(root, 'src/assets', p.id, 'screenshots', shot.path)), shot.path).toBe(true);
+        expect(shot.altText.length, `${shot.path} alt`).toBeGreaterThan(20);
+      }
     });
   }
 });
