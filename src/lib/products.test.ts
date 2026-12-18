@@ -11,6 +11,8 @@ import {
   statusLabel,
   platformLabel,
   relatedProducts,
+  isListed,
+  listedProducts,
   productHue,
   NEUTRAL_HUE,
 } from './products';
@@ -102,9 +104,15 @@ describe('relatedProducts', () => {
     make({ id: 'g1', name: 'G1', type: 'game', status: 'released' }),
   ];
 
-  it('returns same-type products excluding self, sorted', () => {
-    const result = relatedProducts(all, all[0], 3);
-    expect(result.map((p) => p.id)).toEqual(['a2']);
+  it('returns same-type released products excluding self, sorted', () => {
+    const more = [...all, make({ id: 'a3', name: 'A3', type: 'app', status: 'released' })];
+    expect(relatedProducts(more, more[0], 3).map((p) => p.id)).toEqual(['a3']);
+  });
+
+  // A tile is a list too: a product not yet on a store is never offered as
+  // "more games" (plan 0023).
+  it('never offers a product that is not released', () => {
+    expect(relatedProducts(all, all[0], 3)).toEqual([]);
   });
 
   it('returns nothing when no other same-type product exists', () => {
@@ -185,5 +193,25 @@ describe('downloadLabel', () => {
       storeLinks: [{ store: 'app-store', url: 'https://apps.apple.com/app/id1', status: 'coming-soon' }],
     });
     expect(downloadLabel(soon)).toBeUndefined();
+  });
+});
+
+// Released is the one thing that lists a product: its page and its policy go up
+// before a store has it, reachable by their address only (plan 0023).
+describe('isListed / listedProducts', () => {
+  it('lists a released product and no other status', () => {
+    for (const status of ['planned', 'in-development', 'beta', 'archived'] as const) {
+      expect(isListed(make({ status })), status).toBe(false);
+    }
+    expect(isListed(make({ status: 'released' }))).toBe(true);
+  });
+
+  it('keeps only the listed products, in the order given', () => {
+    const ps = [
+      make({ id: 'r1', status: 'released' }),
+      make({ id: 'w', status: 'in-development' }),
+      make({ id: 'r2', status: 'released' }),
+    ];
+    expect(listedProducts(ps).map((p) => p.id)).toEqual(['r1', 'r2']);
   });
 });

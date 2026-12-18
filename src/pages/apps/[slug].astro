@@ -13,6 +13,7 @@ import {
   platformLabel,
   relatedProducts,
   productSummary,
+  isListed,
 } from '../../lib/products';
 import { canonicalPrivacyUrl } from '../../lib/privacy';
 import { formatDate } from '../../lib/format';
@@ -69,8 +70,12 @@ const shots = product.screenshots
 const seoTitle = product.seo?.title ?? product.name;
 const seoDescription = product.seo?.description ?? product.summary;
 
+// Until a store has it, the page is reachable by its address only (plan 0023):
+// `noindex`, out of every list and the site map, and no application data for a
+// search engine to show, since nothing can be downloaded yet.
+const listed = isListed(product);
 const schema = [
-  softwareApplicationSchema(product, seoDescription),
+  ...(listed ? [softwareApplicationSchema(product, seoDescription)] : []),
   breadcrumbSchema([
     { name: 'Home', path: '/' },
     { name: 'Apps & Games', path: '/apps/' },
@@ -79,7 +84,7 @@ const schema = [
 ];
 ---
 
-<BaseLayout title={seoTitle} description={seoDescription} schema={schema}>
+<BaseLayout title={seoTitle} description={seoDescription} schema={schema} unlisted={!listed}>
   {/* A product's own page IS that product's band, in full — so the page speaks
       in its colour rather than the studio's. Remapping the four accent tokens
       here (instead of touching each component) means the download button, the
@@ -162,7 +167,15 @@ const schema = [
       loose it opened 120px below the trust line and closed 80px above the
       panels, the widest gap on the page and lopsided with it. */}
   <div class="band gallery-band">
-    <ScreenshotShowcase shots={shots} label={`${product.name} screenshots`} />
+    {shots.length > 0 ? (
+      <ScreenshotShowcase shots={shots} label={`${product.name} screenshots`} />
+    ) : (
+      /* No pictures yet: the product's own icon stands where they will go,
+         large on its hue, rather than an empty frame (plan 0023). */
+      <figure class="awaiting reveal">
+        <ProductAvatar icon={product.icon} name={product.name} size={192} alt={product.icon?.altText} eager />
+      </figure>
+    )}
   </div>
 
   <!-- Who it's for, before the feature list. -->
@@ -252,7 +265,9 @@ const schema = [
               )}
             </div>
           ) : (
-            <p class="unreleased">Not yet available — check back soon.</p>
+            // The coming-soon note above already says where it is coming; this
+            // line is for a product with no word yet (plan 0023: said once).
+            product.comingTo.length === 0 && <p class="unreleased">Not yet available — check back soon.</p>
           )
         }
       </div>
@@ -724,5 +739,18 @@ const schema = [
 
   .related {
     margin-top: var(--band-y);
+  }
+
+  /* No pictures yet (plan 0023): the product's icon, large, on a quiet wash of
+     its own hue, standing where the gallery will. Said once — the badge and the
+     closing panel already say where it is coming. */
+  .awaiting {
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding-block: var(--space-12);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: radial-gradient(55% 75% at 50% 50%, var(--hue-wash), transparent 75%);
   }
 </style>

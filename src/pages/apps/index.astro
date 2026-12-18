@@ -2,12 +2,12 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProductBand from '../../components/ProductBand.astro';
-import { sortProducts } from '../../lib/products';
+import { listedProducts, sortProducts } from '../../lib/products';
 import { tie } from '../../lib/typography';
 import { breadcrumbSchema, itemListSchema } from '../../lib/schema';
 
 const entries = await getCollection('products');
-const products = sortProducts(entries.map((e) => e.data));
+const products = sortProducts(listedProducts(entries.map((e) => e.data)));
 
 const schema = [
   breadcrumbSchema([

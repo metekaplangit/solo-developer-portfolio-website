@@ -3,13 +3,13 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { site } from '../../lib/site';
 import SupportEmail from '../../components/SupportEmail.astro';
-import { sortProducts } from '../../lib/products';
+import { listedProducts, sortProducts } from '../../lib/products';
 import { withBase } from '../../lib/url';
 import { tie } from '../../lib/typography';
 import ProductTile from '../../components/ProductTile.astro';
 import { evenColumns } from '../../lib/grid';
 
-const products = sortProducts((await getCollection('products')).map((e) => e.data));
+const products = sortProducts(listedProducts((await getCollection('products')).map((e) => e.data)));
 const subject = encodeURIComponent('Support request');
 
 // What to include in a report — kept as data so the band renders like every

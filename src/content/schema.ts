@@ -103,7 +103,9 @@ export const productSchema = z.object({
   type: z.enum(['app', 'game']),
   status: z.enum(PRODUCT_STATUSES),
   summary: prose(z.string().min(1).max(200)),
-  platforms: z.array(z.enum(PLATFORMS)).min(1),
+  // Where a visitor can get it today. Empty only before a store has it (plan
+  // 0023): a released product must name at least one (refined below).
+  platforms: z.array(z.enum(PLATFORMS)).default([]),
   // Announced and not yet on a store. Apart from `platforms` on purpose: that
   // list means a visitor can get it today, and it feeds every tile and the
   // structured data beside an in-stock offer. The product's own page names these
@@ -174,6 +176,9 @@ export const productSchema = z.object({
     .optional(),
   // No `featured` flag: the home page features whatever was released last
   // (`newestRelease`, owner 2026-10-29), so publishing is the whole step.
+}).refine((p) => p.status !== 'released' || p.platforms.length > 0, {
+  message: 'a released product names at least one platform a visitor can get it on',
+  path: ['platforms'],
 });
 export type Product = z.infer<typeof productSchema>;
 

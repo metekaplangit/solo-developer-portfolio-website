@@ -15,6 +15,10 @@ In the retired record below, internal-only work (docs, checkpoints, refactors,
 this initialization) is traceable via Step IDs and commits and did not consume
 one.
 
+## v0.71.0
+
+- A visitor sent to Brindleaf's address finds the game's own page before Google Play has it
+
 ## v0.70.0
 
 - A Brindleaf player can read its privacy policy at the address the game opens

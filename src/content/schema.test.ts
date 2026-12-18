@@ -28,9 +28,15 @@ describe('productSchema', () => {
     expect(r.success).toBe(false);
   });
 
-  it('rejects an empty platforms array', () => {
-    const r = productSchema.safeParse({ ...validProduct, platforms: [] });
+  it('rejects an empty platforms array on a released product', () => {
+    const r = productSchema.safeParse({ ...validProduct, status: 'released', platforms: [] });
     expect(r.success).toBe(false);
+  });
+
+  // Before a store has it there is nowhere to get it yet (plan 0023).
+  it('accepts no platforms on a product not yet released', () => {
+    const r = productSchema.safeParse({ ...validProduct, status: 'in-development', platforms: [] });
+    expect(r.success).toBe(true);
   });
 
   it('rejects an unknown product type', () => {

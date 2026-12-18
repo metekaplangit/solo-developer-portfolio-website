@@ -39,3 +39,20 @@ export function unlistedPolicyPaths(policyIds: string[], productIds: string[]): 
     .filter((id) => id !== GLOBAL_POLICY_ID && !productIds.includes(id))
     .map((id) => `/privacy/${id}/`);
 }
+
+/**
+ * Every address kept out of the site map: each policy with no product file, and,
+ * for each product not yet released, its own page and its policy. Released is
+ * the one thing that lists a product (`isListed`, plan 0023).
+ */
+export function unlistedPaths(
+  policyIds: string[],
+  products: Array<{ id: string; slug: string; status: string }>,
+): string[] {
+  const waiting = products.filter((p) => p.status !== 'released');
+  return [
+    ...unlistedPolicyPaths(policyIds, products.map((p) => p.id)),
+    ...waiting.map((p) => `/apps/${p.slug}/`),
+    ...waiting.filter((p) => policyIds.includes(p.id)).map((p) => `/privacy/${p.id}/`),
+  ];
+}

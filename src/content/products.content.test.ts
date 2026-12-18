@@ -3,7 +3,7 @@
 // reference or a missing alt text, so this asserts every Sole Focus screenshot
 // validates, carries alt text, and points at an asset file that actually exists.
 import { describe, it, expect } from 'vitest';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, basename } from 'node:path';
 import { parse } from 'yaml';
@@ -350,4 +350,34 @@ describe('Waypost Words product content', () => {
   it('carries its own hue, distinct from the other two products', () => {
     expect(product.hue).toBe('#C6B4E8');
   });
+});
+
+// Every product file, whatever its name: a released product is one a visitor
+// can get, so it names where (plan 0023); one waiting for a store names none,
+// links none, and carries no price or date it does not have yet.
+describe('every product, released or waiting', () => {
+  const dir = join(root, 'src/content/products');
+  const files = readdirSync(dir).filter((f) => f.endsWith('.md'));
+
+  it('has products of both kinds to check', () => {
+    const statuses = files.map((f) => productSchema.parse(frontmatter(`src/content/products/${f}`)).status);
+    expect(statuses).toContain('released');
+    expect(statuses.some((s) => s !== 'released')).toBe(true);
+  });
+
+  for (const f of files) {
+    it(f, () => {
+      const p = productSchema.parse(frontmatter(`src/content/products/${f}`));
+      if (p.status === 'released') {
+        expect(p.platforms.length, 'a released product names a platform').toBeGreaterThan(0);
+        expect(p.storeLinks.some((l) => l.status === 'available'), 'and a store link').toBe(true);
+      } else {
+        expect(p.platforms, 'nothing to get yet').toEqual([]);
+        expect(p.storeLinks.filter((l) => l.status === 'available')).toEqual([]);
+        expect(p.price, 'no price before a store has one').toBeUndefined();
+        expect(p.releaseDate, 'no release date before release').toBeUndefined();
+      }
+      if (p.icon) expect(existsSync(join(root, 'public', p.icon.path)), p.icon.path).toBe(true);
+    });
+  }
 });

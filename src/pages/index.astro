@@ -9,6 +9,7 @@ import MakerNote from '../components/MakerNote.astro';
 import { site } from '../lib/site';
 import {
   newestRelease,
+  listedProducts,
   sortProducts,
   productHue,
   downloadLinks,
@@ -19,7 +20,7 @@ import { tie } from '../lib/typography';
 import { resolveScreenshot } from '../lib/screenshots';
 
 const entries = await getCollection('products');
-const products = entries.map((e) => e.data);
+const products = listedProducts(entries.map((e) => e.data));
 // The home page features whatever the studio released last (owner, 2026-10-29):
 // publishing a product puts it here, with no flag to remember.
 const newest = newestRelease(products);

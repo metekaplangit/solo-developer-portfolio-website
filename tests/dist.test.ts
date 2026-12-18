@@ -697,23 +697,41 @@ describe('the checklist text rules (STEP-0073)', () => {
 // public. Until the product has a file of its own the page is reachable by its
 // address only; the day it has one, it joins the lists and the search engines by
 // itself (plan 0022).
-describe('a policy whose product is not on the site yet', () => {
+// A game's privacy policy and its own page go up before a store has it: a store
+// and a shipped build open them. Until the product is released both are
+// reachable by their address only — no list or tile links them, the site map
+// leaves them out and they say `noindex` — and releasing it lists both
+// everywhere at once (plans 0022 and 0023). A policy with no product file at all
+// waits the same way.
+describe('a product or policy not yet released', () => {
   const ids = (dir: string) => readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => f.replace(/\.md$/, ''));
-  const products = new Set(ids('src/content/products'));
+  const status = (id: string) => /^status:\s*(\S+)/m.exec(readFileSync(join('src/content/products', `${id}.md`), 'utf-8'))?.[1];
+  const released = new Set(ids('src/content/products').filter((id) => status(id) === 'released'));
+  const waiting = ids('src/content/products').filter((id) => !released.has(id));
   const policies = ids('src/content/policies').filter((id) => id !== 'global');
   const sitemap = () => readFileSync(join(DIST, 'sitemap-0.xml'), 'utf-8');
+  const routes = [
+    ...policies.map((id) => ({ route: `/privacy/${id}/`, listed: released.has(id), index: '/privacy/' })),
+    ...[...released, ...waiting].map((id) => ({ route: `/apps/${id}/`, listed: released.has(id), index: '/apps/' })),
+  ];
+  const hidden = new Set(routes.filter((r) => !r.listed).map((r) => r.route));
 
-  it('has policies to check', () => expect(policies.length).toBeGreaterThan(2));
+  it('has products and policies to check, on both sides', () => {
+    expect(policies.length).toBeGreaterThan(2);
+    expect(released.size).toBeGreaterThan(0);
+  });
 
-  for (const id of policies) {
-    const route = `/privacy/${id}/`;
-    const listed = products.has(id);
+  for (const { route, listed, index } of routes) {
     it(`${listed ? 'lists' : 'keeps out of every list, the site map and search'} ${route}`, () => {
       const html = built.find(([r]) => r === route)![1];
-      const linkedFrom = built.filter(([r, page]) => r !== route && page.includes(`href="${route}"`)).map(([r]) => r);
+      // Only a page that is itself listed counts: a hidden product page may open
+      // its own hidden policy.
+      const linkedFrom = built
+        .filter(([r, page]) => r !== route && !hidden.has(r) && page.includes(`href="${route}"`))
+        .map(([r]) => r);
       expect(/<meta name="robots" content="noindex"/.test(html), 'noindex').toBe(!listed);
       expect(sitemap().includes(`${SITE}${route}`), 'in the site map').toBe(listed);
-      if (listed) expect(linkedFrom).toContain('/privacy/');
+      if (listed) expect(linkedFrom).toContain(index);
       else expect(linkedFrom).toEqual([]);
       // Listed or not, it is the address a store and a shipped build carry.
       expect(html).toContain(`<link rel="canonical" href="${SITE}${route}"`);

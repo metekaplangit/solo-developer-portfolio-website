@@ -15,6 +15,22 @@ export function productSummary(product: Product): string {
   return tie(product.summary);
 }
 
+/**
+ * Whether a product is shown anywhere but its own address. A product's page and
+ * its policy go up before a store has it, because the store and a shipped build
+ * open them (owner, 2026-12-17); until it is released both are reachable by
+ * their address only — in no list, tile, menu or site map, and `noindex`.
+ * Releasing it is what lists it, everywhere at once (plan 0023).
+ */
+export function isListed(product: Pick<Product, 'status'>): boolean {
+  return product.status === 'released';
+}
+
+/** The products every list on the site may show: the listed ones. */
+export function listedProducts<T extends Pick<Product, 'status'>>(products: T[]): T[] {
+  return products.filter(isListed);
+}
+
 const STATUS_RANK: Record<Product['status'], number> = {
   released: 0,
   beta: 1,
@@ -120,7 +136,7 @@ export function relatedProducts(
   limit = 3,
 ): Product[] {
   return sortProducts(
-    all.filter((p) => p.id !== product.id && p.type === product.type),
+    listedProducts(all).filter((p) => p.id !== product.id && p.type === product.type),
   ).slice(0, limit);
 }
 

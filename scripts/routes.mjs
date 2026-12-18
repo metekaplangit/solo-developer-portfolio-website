@@ -33,6 +33,7 @@ export const ROUTES = Object.freeze([
   { path: '/apps/sole-focus/', tag: '@sole-focus', name: "Sole Focus's product page", file: 'sole-focus' },
   { path: '/apps/magic-notes/', tag: '@magic-notes', name: "Magic Notes's product page", file: 'magic-notes' },
   { path: '/apps/waypost-words/', tag: '@waypost-words', name: "Waypost Words's product page", file: 'waypost-words' },
+  { path: '/apps/brindleaf/', tag: '@brindleaf', name: "Brindleaf's product page", file: 'brindleaf' },
   { path: '/about/', tag: '@about', name: 'the about page', file: 'about' },
   { path: '/support/', tag: '@support', name: 'the support page', file: 'support' },
   { path: '/privacy/', tag: '@privacy-index', name: 'the privacy index', file: 'privacy-index' },

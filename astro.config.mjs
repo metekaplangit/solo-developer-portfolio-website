@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
 import satteriTie from './src/lib/satteri-tie.ts';
-import { unlistedPolicyPaths } from './src/lib/privacy.ts';
+import { unlistedPaths } from './src/lib/privacy.ts';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 
@@ -16,7 +16,13 @@ const RULE_DIGEST = createHash('sha256')
 /** The content files in a folder, by name — the id each product and policy goes by. */
 const contentIds = (/** @type {string} */ folder) =>
   readdirSync(new URL(`./src/content/${folder}/`, import.meta.url)).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
-const UNLISTED = unlistedPolicyPaths(contentIds('policies'), contentIds('products'));
+/** A product file's own `id`, `slug` and `status`, read from its front matter. */
+const productFacts = (/** @type {string} */ id) => {
+  const text = readFileSync(new URL(`./src/content/products/${id}.md`, import.meta.url), 'utf-8');
+  const field = (/** @type {string} */ name) => new RegExp(`^${name}:\\s*(\\S+)`, 'm').exec(text)?.[1] ?? '';
+  return { id: field('id') || id, slug: field('slug') || id, status: field('status') };
+};
+const UNLISTED = unlistedPaths(contentIds('policies'), contentIds('products').map(productFacts));
 
 // Zero-cost, fully static configuration.
 // Guardrails (see docs/ARCHITECTURE.md, docs/DEPLOYMENT.md):

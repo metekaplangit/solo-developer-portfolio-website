@@ -1436,6 +1436,7 @@ test('the catalog holds its geometry @apps', () => holdsGeometry('/apps/'));
 test("Sole Focus's product page holds its geometry @sole-focus", () => holdsGeometry('/apps/sole-focus/'));
 test("Magic Notes's product page holds its geometry @magic-notes", () => holdsGeometry('/apps/magic-notes/'));
 test("Waypost Words's product page holds its geometry @waypost-words", () => holdsGeometry('/apps/waypost-words/'));
+test("Brindleaf's product page holds its geometry @brindleaf", () => holdsGeometry('/apps/brindleaf/'));
 test('the about page holds its geometry @about', () => holdsGeometry('/about/'));
 test('the support page holds its geometry @support', () => holdsGeometry('/support/'));
 test('the privacy index holds its geometry @privacy-index', () => holdsGeometry('/privacy/'));
