@@ -110,18 +110,17 @@ screenshots:
 features:
   - Three illustrated books of 100 pages, each page a picture and 2 short sentences of its story
   - Cards that belong side by side join, and move as one from then on
-  - Many pages add a twist — a locked card, an anchored one, a folded card, or a ring of 4 that turns together
+  - Many pages add a twist — a locked card, an anchored one, a folded card, or a ring of 4 cards that turns together
   - In Book One the weather plays too, with rain, frost, night and wind
   - Today's Leaf, a daily puzzle that builds the week's picture 1 part a day, whole on Sunday
-  - Harder challenges, 10 bonus boards for each finished book, and free play at 4 sizes
+  - Harder challenges, 10 bonus boards for each finished book, and free play on 4 board sizes
 seo:
   title: Brindleaf — a story puzzle game played with cards
   description: Each picture is dealt as shuffled cards, some face down. Slide and flip them back together, and its page of the story is written in. A MetKap Studio game.
 ---
 
-As each picture comes together, its page of the story is written in beneath
-it, word by word, and the last word lands with the last card. Every page you
-finish joins your book, to read again whenever you like.
+The last word of each page lands with its last card, and every page you finish
+joins your book, to read again whenever you like.
 
 The books follow a dragon's egg in a mill wheel, an island gone overnight, and
 a city with no stars.

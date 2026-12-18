@@ -1,14 +1,14 @@
 {
   "@about": "v0.71.0",
   "@apps": "v0.71.0",
-  "@brindleaf": "v0.71.3",
+  "@brindleaf": "v0.71.4",
   "@button-press": "v0.71.2",
   "@every-route": "v0.71.3",
-  "@gallery-focus": "v0.70.0",
+  "@gallery-focus": "v0.71.4",
   "@gallery-presses": "v0.71.0",
   "@gallery-resize": "v0.71.3",
   "@home": "v0.71.0",
-  "@increased-contrast": "v0.69.0",
+  "@increased-contrast": "v0.71.4",
   "@magic-notes": "v0.71.0",
   "@narrow-and-large-text": "v0.70.0",
   "@not-found": "v0.70.0",
@@ -22,5 +22,5 @@
   "@sole-focus": "v0.71.2",
   "@support": "v0.71.0",
   "@waypost-rail": "v0.71.3",
-  "@waypost-words": "v0.69.0"
+  "@waypost-words": "v0.71.4"
 }
