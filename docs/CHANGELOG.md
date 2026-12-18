@@ -15,6 +15,10 @@ In the retired record below, internal-only work (docs, checkpoints, refactors,
 this initialization) is traceable via Step IDs and commits and did not consume
 one.
 
+## v0.72.0
+
+- A visitor can get Brindleaf on Google Play from every page that offers it
+
 ## v0.71.5
 
 - A Brindleaf player can read how version 1.1.0 checks their age before a purchase

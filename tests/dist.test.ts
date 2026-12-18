@@ -171,7 +171,10 @@ describe('every built page', () => {
     const APPLE = 'href="https://apps.apple.com/us/app/waypost-words/id6817343620"';
     const PLAY = 'href="https://play.google.com/store/apps/details?id=com.metkapstudio.waypostwords"';
     const count = (html: string, s: string) => html.split(s).length - 1;
-    for (const route of ['/', '/apps/', '/apps/waypost-words/']) {
+    // The home page shows only the newest release (Brindleaf since
+    // 2026-12-18), so there the two buttons are simply equal in number.
+    expect(count(text('/'), PLAY)).toBe(count(text('/'), APPLE));
+    for (const route of ['/apps/', '/apps/waypost-words/']) {
       const html = text(route);
       expect(count(html, PLAY), route).toBe(count(html, APPLE));
       expect(count(html, PLAY), route).toBeGreaterThan(0);
@@ -288,8 +291,10 @@ describe('every built page', () => {
     expect(home).toContain('MetKap Studio makes apps and games.');
     expect(home).not.toContain('for Mac, iPhone and iPad');
     // The hero's button names the store of whatever was released last. Both
-    // Apple stores read App Store (owner, 2026-11-02).
-    expect(home).toMatch(/>\s*App Store\s*</);
+    // Apple stores read App Store (owner, 2026-11-02); Brindleaf, released
+    // last on 2026-12-18, is on Google Play only.
+    expect(home).toMatch(/>\s*Google Play\s*</);
+    expect(home).toContain('aria-label="Download Brindleaf on Google Play"');
   });
 
   it('carries exactly one canonical URL, and it matches the route', () => {

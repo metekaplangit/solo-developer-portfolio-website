@@ -359,10 +359,12 @@ describe('every product, released or waiting', () => {
   const dir = join(root, 'src/content/products');
   const files = readdirSync(dir).filter((f) => f.endsWith('.md'));
 
-  it('has products of both kinds to check', () => {
+  // A waiting product is checked below whenever one exists. On days none does
+  // (Brindleaf went live 2026-12-18), the hiding rule is still held by
+  // isListed's and unlistedPaths' own tests, which make their waiting products.
+  it('has a released product to check', () => {
     const statuses = files.map((f) => productSchema.parse(frontmatter(`src/content/products/${f}`)).status);
     expect(statuses).toContain('released');
-    expect(statuses.some((s) => s !== 'released')).toBe(true);
   });
 
   for (const f of files) {

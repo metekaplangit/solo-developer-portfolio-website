@@ -3,25 +3,40 @@ id: brindleaf
 name: Brindleaf
 slug: brindleaf
 type: game
-# Not on a store yet (plan 0023). Google Play answered 404 for
-# com.metkapstudio.brindleaf on 2026-12-18, proved first on Waypost Words (200)
-# and an invented package (404). Until a store has it this page and its policy
-# are reachable by their address only — no list, no site map, `noindex` — and
-# `status: released` is what lists both, everywhere at once (`isListed`).
-# Every fact below was read from the game at 3a5ad1e4 (v1.0.1): README.md, its
-# AGENTS.md product purpose, android/app/build.gradle and capacitor.config.ts.
-# Google Play's listing calls it "Brindleaf Story Puzzles"; under the icon and
-# in the game it is Brindleaf, as Sole Focus is here and on its listing.
-status: in-development
-summary: A story puzzle game. Each picture is dealt as shuffled cards, some face down. Slide and flip them back together, and that page of the story is written in.
-# Nothing in `platforms` until a store has it: that list means a visitor can get
-# it today. AGENTS.md: "Ships first: Android, on Google Play"; iPhone and iPad
-# come later and are not named until they are decided.
-platforms: []
-comingTo:
-  - platform: android
-    note: Android phones and tablets are coming to Google Play.
-storeLinks: []
+# Live on Google Play since 2026-12-18, as version 1.1.0 (1001000). Read from
+# the listing for com.metkapstudio.brindleaf on 2026-12-18 — 200 in the US,
+# Turkey and the UK, proved first on Waypost Words (200) and an invented
+# package (404): "Brindleaf Story Puzzles" by MetKap Studio, free, rated
+# Everyone, "Updated on Dec 18, 2026" on its first release. Its website field
+# is https://metkapstudio.com/apps/ and its policy /privacy/brindleaf/.
+# Under the icon and in the game it is Brindleaf, as Sole Focus is here and on
+# its listing; the listing adds "Story Puzzles".
+status: released
+summary: A story puzzle game for Android phones and tablets. Each picture is dealt as shuffled cards, some face down. Slide and flip them back together, and that page of the story is written in.
+# The home page's 3 blocks, from the game's own Google Play listing
+# (store-assets/listings/listings-google-play-2026-12-18-1316-cards-play-back/
+# full-description.txt, game commit 3a5ad1e4): its opening, its three books and
+# Today's Leaf, said in the site's voice.
+homeStatements:
+  - title: Slide it. Flip it. Read it.
+    text: Every page deals its picture as shuffled cards. Put them back together and the page's words are written in beneath it, the last with the final card.
+  - title: Three books, 300 pages
+    text: In one a dragon's egg jams a mill wheel, in one an island is gone by morning, and in one a city shines so bright a girl has never seen a star.
+  - title: A leaf a day
+    text: Today's Leaf deals one part of the week's picture each day, and on Sunday the whole picture comes together.
+# Android only: AGENTS.md in the game, "Ships first: Android, on Google Play",
+# and its README no longer promises iPhone or iPad (game commit 573c9f2f).
+platforms: [android]
+storeLinks:
+  - store: google-play
+    url: https://play.google.com/store/apps/details?id=com.metkapstudio.brindleaf
+    status: available
+# Free, from the listing. Like the other products' pages, this one makes no
+# claim about advertising or in-app purchases in either direction.
+price: "0"
+# minSdkVersion 24 in the game's android/variables.gradle, read 2026-12-18.
+requirements: Android 7 or later
+releaseDate: 2026-12-18
 # The game's own pale sky, behind the dragon on its icon (#c4e6c1, sampled from
 # the icon below). The icon's coral is Sole Focus's band here, and its dark
 # green fails contrast as chip text on this stage.
@@ -39,9 +54,9 @@ icon:
   path: /media/brindleaf/icon.webp
   altText: Brindleaf app icon — a smiling orange dragon, its picture cut into sliding cards on a dark green ground
   licenseOrOwnership: owned
-# The game's own Android phone set, store-assets/screenshots/Android/Phone/1–9
-# in the game, dropped by the owner on 2026-12-18 (uncommitted there, which the
-# game's AGENTS.md makes the current batch), converted to JPEG at 1320 wide.
+# The game's own Google Play phone set: store-assets/screenshots/Android/Phone/
+# 1–8 in the game, committed in 1df2ebb5 with the storm page set aside, in the
+# listing's order, converted to JPEG at 1320 wide.
 # Raw captures of the running game: nothing is composited onto them.
 screenshots:
   - id: brindleaf-shot-an-attic-page-in-play
@@ -84,13 +99,6 @@ screenshots:
     type: screenshot
     path: 06-brindleaf-under-the-boat.jpg
     altText: "A finished Brindleaf page: a girl falling from a tipped boat into deep green water past a pale eel, with “It only wanted a closer look, but the boat tipped.” beneath."
-    dimensions: { width: 1320, height: 2933 }
-    licenseOrOwnership: owned
-  - id: brindleaf-shot-a-storm-page
-    productId: brindleaf
-    type: screenshot
-    path: 07-brindleaf-a-storm-page.jpg
-    altText: "A finished Brindleaf page in a storm: lightning across the water behind a small boat and an island tower, with “Lightning walked across the water on long white legs.” beneath."
     dimensions: { width: 1320, height: 2933 }
     licenseOrOwnership: owned
   - id: brindleaf-shot-the-whale-in-play

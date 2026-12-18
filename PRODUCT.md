@@ -27,8 +27,9 @@ same way; only a product's page names that product's platform (owner,
 The public home of MetKap Studio: it presents the studio's shipped software —
 one file per product in `src/content/products/`; today Magic Notes, a Mac
 notebook that answers arithmetic written in plain sentences, Sole Focus, a free
-Pomodoro and count-up focus timer, and Waypost Words, a crossword word game for
-iPhone and iPad — together with per-product privacy information and a direct
+Pomodoro and count-up focus timer, Waypost Words, a crossword word game for
+iPhone and iPad, and Brindleaf, a story puzzle game for Android played with
+cards — together with per-product privacy information and a direct
 support route.
 
 Success is **credibility**. A visitor should leave believing a careful,

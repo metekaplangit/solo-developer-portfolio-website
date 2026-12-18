@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { canonicalPrivacyUrl, productPolicyEntries, unlistedPolicyPaths } from './privacy';
+import { canonicalPrivacyUrl, productPolicyEntries, unlistedPaths, unlistedPolicyPaths } from './privacy';
 import type { Product, PrivacyPolicyEntry } from '../content/schema';
 
 function product(overrides: Partial<Product>): Product {
@@ -82,5 +82,34 @@ describe('unlistedPolicyPaths', () => {
   it('names only a policy whose product is not on the site yet, and never the website policy', () => {
     expect(unlistedPolicyPaths(['global', 'aurora-notes', 'pixel-drift'], ['aurora-notes'])).toEqual(['/privacy/pixel-drift/']);
     expect(unlistedPolicyPaths(['global', 'aurora-notes'], ['aurora-notes'])).toEqual([]);
+  });
+});
+
+// The site map leaves out every page of a product no store has yet, and its
+// policy, until it is released (plan 0023). Held here with made-up products,
+// so the rule stays checked on days the site has no unreleased product.
+describe('unlistedPaths', () => {
+  const products = [
+    { id: 'out', slug: 'out', status: 'released' },
+    { id: 'soon', slug: 'soon-game', status: 'in-development' },
+    { id: 'later', slug: 'later', status: 'coming-soon' },
+  ];
+  const paths = unlistedPaths(['out', 'soon', 'stray'], products);
+
+  it('hides every product not yet released, and its policy', () => {
+    expect(paths).toEqual(expect.arrayContaining(['/apps/soon-game/', '/privacy/soon/', '/apps/later/']));
+  });
+
+  it('hides a policy with no product at all', () => {
+    expect(paths).toContain('/privacy/stray/');
+  });
+
+  it('lists a released product and its policy', () => {
+    expect(paths).not.toContain('/apps/out/');
+    expect(paths).not.toContain('/privacy/out/');
+  });
+
+  it('hides no policy a waiting product does not have', () => {
+    expect(paths).not.toContain('/privacy/later/');
   });
 });
