@@ -15,6 +15,10 @@ In the retired record below, internal-only work (docs, checkpoints, refactors,
 this initialization) is traceable via Step IDs and commits and did not consume
 one.
 
+## v0.71.2
+
+- Check plan 0023 landed, and fix what did not
+
 ## v0.71.1
 
 - Brindleaf's privacy policy says what version 1.0.1 keeps, under its store name
