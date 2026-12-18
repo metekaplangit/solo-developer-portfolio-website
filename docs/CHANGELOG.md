@@ -15,6 +15,10 @@ In the retired record below, internal-only work (docs, checkpoints, refactors,
 this initialization) is traceable via Step IDs and commits and did not consume
 one.
 
+## v0.71.5
+
+- A Brindleaf player can read how version 1.1.0 checks their age before a purchase
+
 ## v0.71.4
 
 - Brindleaf's page says each thing once, in plain words

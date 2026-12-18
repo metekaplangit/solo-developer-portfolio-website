@@ -4,7 +4,11 @@ title: Brindleaf Privacy Policy
 lastUpdated: 2026-12-18
 # Every line below was read on 2026-12-18 from the game's source at 3a5ad1e4,
 # v1.0.1 (package com.metkapstudio.brindleaf, "Brindleaf Story Puzzles" on
-# Google Play), or from Google's own page for the kit named. First written from
+# Google Play), or from Google's own page for the kit named. v1.1.0 (8e399906)
+# added the age check: AgeCheckPlugin.java asks Play Age Signals 0.0.6 only where
+# Play reports mandatory sharing, src/core/ageGate.ts decides from the answer
+# whether a purchase may go ahead, and src/platform/playAge.ts keeps it for one
+# run only. Play's install ID is never read. First written from
 # v0.240.1 on 2026-12-13 (plan 0022); plan 0023 added what the game has kept on
 # the phone since: adBreak.ts and save.ts (first day, pages since the last
 # full-screen ad), the streak video's offer (daily), and errorKeep.ts.
@@ -28,6 +32,7 @@ dataUse:
   - Opening what you bought, and giving it back after a reinstall or on a new phone
   - Answering you when you write to us
   - Finding and fixing crashes and errors
+  - Where a law asks, checking with Google Play that a purchase is allowed for your age
 # Empty on purpose: the studio never states what a product lacks (STUDIO.md).
 dataNotCollected: []
 # The 2 anonymising periods: policies.google.com/technologies/ads, read
@@ -47,16 +52,18 @@ storedLocally:
   - Error notes — when something went wrong, in which version and on which screens, so you can copy them from Help and support into a message to us
   - Your choice about ads, kept by Google's privacy tool
 # The release build's own permissions, from its merged manifest, each with the
-# kit that adds it.
+# kit that adds it. The wake lock comes from androidx.work 2.7.0, which Google's
+# ads kit 1.7.0 brings in (its pom; the v1.1.0 merger report).
 permissions:
   - "Internet and network state — used by Google's ads and Google Play purchases"
   - "Advertising ID — lets Google's ads recognise your device. You can delete or reset it in Android's settings"
   - "Basic phone state, such as the type of mobile network — added by Google's ads"
   - "Vibration — the small taps you feel as you play. You can turn them off in Settings"
+  - "Wake lock — added by Google's ads, so a task it has started can finish while the screen dims"
 retention: "Reset progress, in the game's Settings, erases your progress. Deleting the game removes everything above from the phone. A copy in an Android backup follows that backup's own settings, and can come back if you reinstall the game. We keep a message you send us only as long as we need it to help you, and delete it sooner if you ask at support@metkapstudio.com."
 hasAccounts: false
 contact: support@metkapstudio.com
-effectiveScope: Brindleaf, the game by MetKap Studio called Brindleaf Story Puzzles on Google Play, from version 1.0.1, for Android phones and tablets.
+effectiveScope: Brindleaf, the game by MetKap Studio called Brindleaf Story Puzzles on Google Play, from version 1.1.0, for Android phones and tablets.
 reviewStatus: reviewed
 sections:
   storedLabel: "Kept on your phone, and in its Android backup if you have backups on:"
@@ -86,3 +93,16 @@ Save picture puts a picture in your phone's photos, and sharing opens your
 phone's own share menu. Both happen only when you press the button, and you
 choose where a shared one goes. The game also reads your phone's tilt to move a
 light across the screen, and that reading never leaves the phone.
+
+Where a law makes Google Play share a player's age — Texas today, and
+California, Brazil and Alabama as Google turns it on in 2027 — the game asks
+Google Play, through Google's Play Age Signals, whether your age has been
+checked. Google Play does the check itself. It tells the game only an age
+range and, if a parent supervises your account, whether they've approved the
+game's latest changes.
+
+The game uses this only to decide whether a purchase
+can go ahead: purchases wait until Google Play has checked your age, or a
+parent has said yes. The answer is read on your phone, sent nowhere and not
+saved, so the game asks again each time it starts. It never reads Google
+Play's install ID. Everywhere else, you're never asked.

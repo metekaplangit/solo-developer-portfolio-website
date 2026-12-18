@@ -781,8 +781,9 @@ describe('a policy that collects data never carries a line that says otherwise',
     expect(text).toContain('Brindleaf Privacy Policy');
     // Google names the app by its store listing (User Data policy, read
     // 2026-12-18), and v1.0.1 keeps error notes and its first day on the phone
-    // (plan 0023).
-    for (const said of ['MetKap Studio', 'Brindleaf Story Puzzles', 'version 1.0.1', 'Google AdMob', 'Google Play', 'advertising ID', 'Reset progress', 'Error notes', 'first day of play', 'support@metkapstudio.com']) {
+    // (plan 0023). v1.1.0 asks Google Play's Play Age Signals before a purchase
+    // where a law makes Play share the age, and its ads kit adds a wake lock.
+    for (const said of ['MetKap Studio', 'Brindleaf Story Puzzles', 'version 1.1.0', 'Play Age Signals', 'age range', 'install ID', 'Wake lock', 'Google AdMob', 'Google Play', 'advertising ID', 'Reset progress', 'Error notes', 'first day of play', 'support@metkapstudio.com']) {
       expect(text, said).toContain(said);
     }
     expect(html).toContain('href="https://policies.google.com/technologies/partner-sites"');
