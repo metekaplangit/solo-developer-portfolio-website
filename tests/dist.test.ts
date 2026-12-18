@@ -779,7 +779,10 @@ describe('a policy that collects data never carries a line that says otherwise',
     const html = built.find(([r]) => r === '/privacy/brindleaf/')![1];
     const text = plain(html);
     expect(text).toContain('Brindleaf Privacy Policy');
-    for (const said of ['MetKap Studio', 'Google AdMob', 'Google Play', 'advertising ID', 'Reset progress', 'support@metkapstudio.com']) {
+    // Google names the app by its store listing (User Data policy, read
+    // 2026-12-18), and v1.0.1 keeps error notes and its first day on the phone
+    // (plan 0023).
+    for (const said of ['MetKap Studio', 'Brindleaf Story Puzzles', 'version 1.0.1', 'Google AdMob', 'Google Play', 'advertising ID', 'Reset progress', 'Error notes', 'first day of play', 'support@metkapstudio.com']) {
       expect(text, said).toContain(said);
     }
     expect(html).toContain('href="https://policies.google.com/technologies/partner-sites"');

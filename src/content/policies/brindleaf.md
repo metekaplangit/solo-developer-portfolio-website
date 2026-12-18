@@ -1,10 +1,14 @@
 ---
 productId: brindleaf
 title: Brindleaf Privacy Policy
-lastUpdated: 2026-12-13
-# Every line below was read on 2026-12-13 from the game's source at v0.240.1
-# (package com.metkapstudio.brindleaf), or from Google's own page for the kit
-# named. Revise it before any release that changes what the game does with data.
+lastUpdated: 2026-12-18
+# Every line below was read on 2026-12-18 from the game's source at 3a5ad1e4,
+# v1.0.1 (package com.metkapstudio.brindleaf, "Brindleaf Story Puzzles" on
+# Google Play), or from Google's own page for the kit named. First written from
+# v0.240.1 on 2026-12-13 (plan 0022); plan 0023 added what the game has kept on
+# the phone since: adBreak.ts and save.ts (first day, pages since the last
+# full-screen ad), the streak video's offer (daily), and errorKeep.ts.
+# Revise it before any release that changes what the game does with data.
 #
 # What Google's ads kit 1.7.0 collects and shares by itself, and why:
 # developers.google.com/admob/android/next-gen/privacy/play-data-disclosure.
@@ -18,12 +22,12 @@ dataCollected:
   - "How the game runs on your phone, such as its launch time and battery use (Google, for ads)"
   - "Your order, if you buy something. We see its number, what was bought, the price and the taxes. Google Play handles your card and payment details"
   - "Crash reports, if you chose to share usage and diagnostics with Google"
-  - "Your email address and your message, if you write to us"
+  - "Your email address and your message, if you write to us, with any error notes you choose to paste in"
 dataUse:
   - Showing ads, measuring them, and stopping ad fraud. Ads can be based on your interests where you've allowed it or the law doesn't require asking
   - Opening what you bought, and giving it back after a reinstall or on a new phone
   - Answering you when you write to us
-  - Finding and fixing crashes
+  - Finding and fixing crashes and errors
 # Empty on purpose: the studio never states what a product lacks (STUDIO.md).
 dataNotCollected: []
 # The 2 anonymising periods: policies.google.com/technologies/ads, read
@@ -33,11 +37,14 @@ thirdPartyServices:
   - "Google AdMob shows the ads. Google, and the ad companies it works with, receive the ad data listed above. Google removes part of the internet address from its ad records after 9 months, and cookie information after 18 months"
   - "Google Play sells Book Three and No ads, and keeps your order in your Google account. It also handles ratings and reviews"
   - "Google Play also passes us the crash reports"
-# save.ts (SaveData), saveStore.ts, backup_rules.xml, data_extraction_rules.xml.
+# save.ts (SaveData), saveStore.ts, adBreak.ts, errorKeep.ts and
+# errorRecord.ts (at most 40 notes, each 1 line with the 5 screens before it),
+# backup_rules.xml, data_extraction_rules.xml.
 storedLocally:
-  - Your progress — pages, ribbons, pictures, your daily streak and puzzles you haven't finished
+  - Your progress — pages, ribbons, pictures, your daily streak, the day a video was offered to keep it, and puzzles you haven't finished
   - Settings — sound effects, music, vibration, motion and the table you picked
-  - What you've bought, and when a full-screen ad last played
+  - What you've bought, your first day of play, and how many pages you've finished since the last full-screen ad, and when it played
+  - Error notes — when something went wrong, in which version and on which screens, so you can copy them from Help and support into a message to us
   - Your choice about ads, kept by Google's privacy tool
 # The release build's own permissions, from its merged manifest, each with the
 # kit that adds it.
@@ -49,7 +56,7 @@ permissions:
 retention: "Reset progress, in the game's Settings, erases your progress. Deleting the game removes everything above from the phone. A copy in an Android backup follows that backup's own settings, and can come back if you reinstall the game. We keep a message you send us only as long as we need it to help you, and delete it sooner if you ask at support@metkapstudio.com."
 hasAccounts: false
 contact: support@metkapstudio.com
-effectiveScope: The Brindleaf game by MetKap Studio for Android phones and tablets, on Google Play.
+effectiveScope: Brindleaf, the game by MetKap Studio called Brindleaf Story Puzzles on Google Play, from version 1.0.1, for Android phones and tablets.
 reviewStatus: reviewed
 sections:
   storedLabel: "Kept on your phone, and in its Android backup if you have backups on:"
@@ -62,8 +69,9 @@ sections:
   changes: "This policy describes Brindleaf on Android, from Google Play. We revise it before any release that changes what the game does with data, and the Updated date at the top always shows the current version."
 ---
 
-Brindleaf is a story puzzle game by MetKap Studio. Your progress stays on your
-phone and in its own Android backup. The game shows ads from Google, and sells 2
+Brindleaf, called Brindleaf Story Puzzles on Google Play, is a story puzzle
+game by MetKap Studio. Your progress stays on your phone and in its own
+Android backup. The game shows ads from Google, and sells 2
 extras through Google Play.
 
 Ads come in 2 kinds: a full-screen ad between some pages, and a short video you
