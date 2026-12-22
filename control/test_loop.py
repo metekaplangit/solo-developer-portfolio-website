@@ -2765,7 +2765,7 @@ def answered(home: Path, answers: str) -> None:
 class AFailedRunIsShownWhole(unittest.TestCase):
     """`stdout or stderr` showed only the ordinary output whenever there was any,
     so a failing test named on stderr under a build's chatter was never shown
-    (ModernEditorApp issues 0107 and 0108)."""
+    (issues 0107 and 0108 of the project that met it)."""
 
     def test_the_error_stream_reaches_the_refusal(self) -> None:
         with tempfile.TemporaryDirectory() as room:
