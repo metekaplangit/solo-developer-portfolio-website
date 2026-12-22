@@ -90,7 +90,7 @@ CONTROL = ROOT / "control"
 
 #: Which control this project is on. Bumped when the system itself changes shape,
 #: so any project can be asked what it has and whether it is behind.
-CONTROL_VERSION = "22"
+CONTROL_VERSION = "24"
 CARDS = CONTROL / "cards"
 # When each screen last ran, kept beside the cards because it is this project's
 # history and not part of the control. It never travels with an update.
@@ -278,21 +278,6 @@ def where(path: Path) -> str:
         return path.as_posix()
 
 
-def rendered_tests_prefix() -> str:
-    """Where this project's screen tests live, as a repository-relative prefix.
-
-    Derived from the calibrated path rather than written out a second time. A
-    One project's own test folder was written out here, in the middle of a rule,
-    until somebody asked whether this tool was project-independent. It matched
-    nothing in any other project, so the rule silently never applied there.
-
-    Empty when this project answered no path, and the callers ask before they use
-    it. `""` cannot be returned instead: every string starts with it, so the one
-    rule that reads this would quietly pass for every file in the repository.
-    """
-    return f"{RENDERED_TESTS.relative_to(ROOT).as_posix()}/" if RENDERED_TESTS else ""
-
-
 def is_interface(path: str) -> bool:
     """Whether changing this file could change what somebody sees."""
     return path.startswith(INTERFACE) and not path.startswith(NOT_INTERFACE)
@@ -316,6 +301,14 @@ def say(line: str) -> None:
 def run(command: list[str], timeout: int = 1800) -> subprocess.CompletedProcess[str]:
     """Every command gets a time limit, so nothing hangs for ever."""
     return subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=timeout, check=False)
+
+
+def told(result: subprocess.CompletedProcess[str]) -> str:
+    """Everything a run said, both streams. `stdout or stderr` dropped the error
+    whenever the run also printed anything ordinary — a failing test was named
+    on stderr while the build's chatter filled stdout, and the refusal showed
+    only the chatter."""
+    return "\n".join(one.strip() for one in (result.stdout, result.stderr) if one.strip())
 
 
 def git(*args: str) -> str:
@@ -507,6 +500,12 @@ def remote_ready() -> None:
         # exactly the promise — both or neither — that the atomic push exists to keep.
         waiting = unpushed_report()
         both = " ".join([TRUNK, *waiting])
+        # Sent rather than refused: the refusal only ever named this exact push, and
+        # 103 starts stopped on it. Only from the trunk, only when level with the
+        # remote, and both or neither — a push that fails still refuses as before.
+        if branch() == TRUNK and run(["git", "push", "--atomic", "origin", TRUNK, *waiting], timeout=300).returncode == 0:
+            say(f"Sent {ahead} waiting commit(s)" + (f" and {len(waiting)} tag(s)" if waiting else "") + f" — {both}")
+            return
         raise Stop(f"{TRUNK} has {ahead} unpushed commit(s)" + (f" and {len(waiting)} unpushed tag(s)" if waiting else "") + f"; send them together: git push --atomic origin {both}")
 
 
@@ -641,8 +640,11 @@ HEAD_RE = re.compile(r"(?ms)\A#[^\n]*\n(.*?)(?:\n\s*\n|\Z)")
 
 
 def head_of(text: str) -> str:
+    """The fields, or nothing when the card has none — a card that leaves out
+    `bump:` may have no field at all, and its prose must stay its prose."""
     match = HEAD_RE.match(text)
-    return match.group(1) if match else ""
+    head = match.group(1) if match else ""
+    return head if re.search(r"(?m)^(?:bump|screen|unrendered|unproven|control):", head) else ""
 
 
 def entries(text: str, key: str) -> list[str]:
@@ -942,7 +944,8 @@ def is_the_control_itself(path: str) -> bool:
 
 def tier_for(changed: list[str], named: list[str]) -> str:
     if any(is_the_control_itself(path) for path in changed):
-        # Its own tests run inside the fast checks, so this is how they run at all.
+        # Code, however much `control/` looks like paperwork; the close also runs
+        # the control's own tests when one of its system files changed.
         return "Scoped" if named else "Headless"
     if not changed or all(is_paperwork(path) for path in changed):
         return "none"
@@ -952,6 +955,33 @@ def tier_for(changed: list[str], named: list[str]) -> str:
 def removed_from(changed: list[str]) -> set[str]:
     """Which of these paths are gone rather than merely different."""
     return {path for path in changed if not (ROOT / path).exists()}
+
+
+def trunk_moved() -> list[str]:
+    """What the trunk gained while this card was open, and the card does not hold.
+
+    The close moves the card's branch back onto the trunk's tip and commits the
+    card's files as they stand. Anything the trunk gained meanwhile — a record
+    another session wrote, a fix closed while this card was open — is not in those
+    files, so it was committed as removed, and nothing said so. Two records were
+    lost that way before anyone looked (issue 0050).
+
+    So the close refuses and names it, rather than guessing: taking the trunk in is
+    a merge the card's own checks then run over, and a merge can need a person.
+    Asked of Git, so a card that has already taken the trunk in holds it and owes
+    nothing. Kept apart from `problems`, which answers about the card alone and is
+    asked by tests that must not depend on where this repository's trunk stands.
+    """
+    asked = run(["git", "log", "--format=%h %s", f"HEAD..{TRUNK}"], timeout=60)
+    gained = asked.stdout.splitlines() if asked.returncode == 0 else []
+    if not gained:
+        return []
+    shown = "; ".join(gained[:5]) + (f"; and {len(gained) - 5} more" if len(gained) > 5 else "")
+    return [
+        f"{TRUNK} gained {len(gained)} commit{'' if len(gained) == 1 else 's'} while this card was open ({shown}) — "
+        f"closing now would commit what {'it' if len(gained) == 1 else 'they'} added as removed. Take {TRUNK} in first: "
+        f"git merge {TRUNK}, then run this again"
+    ]
 
 
 def problems(card: Path, text: str, changed: list[str], removed: set[str] | None = None) -> list[str]:
@@ -1003,7 +1033,9 @@ def problems(card: Path, text: str, changed: list[str], removed: set[str] | None
             )
     if not body_of(text):
         found.append("the card has no body — write what you did, in your own words, so the next person is not reading a diff")
-    bump = field(text, "bump")
+    # Left out means patch: 78 closes stopped on an empty bump, and it is patch
+    # almost every time. Anything written must still be one of the two.
+    bump = field(text, "bump") or "patch"
     if bump not in BUMPS:
         found.append(f"`bump:` is {bump or 'empty'} — write minor when a user can newly do something, patch otherwise")
     named = screen_tests(text)
@@ -1035,8 +1067,6 @@ def problems(card: Path, text: str, changed: list[str], removed: set[str] | None
         found.append("`unrendered:` is empty — say why this change is not one a person can see, or take the line out")
     if unseen and named:
         found.append("this card says both `unrendered:` and `screen:` — a card that opens a screen is not an unseen change; drop whichever is untrue")
-    if unseen and not screens:
-        found.append("`unrendered:` is written but no screen file changed — nothing was going to be asked for, so take the line out")
     if screens and not named and not unseen:
         if not RENDERED:
             # A product with screens and no way to run one. "Name every test that
@@ -1060,11 +1090,6 @@ def problems(card: Path, text: str, changed: list[str], removed: set[str] | None
             found.append(f"{len(carrying)} tests carry {one} and one line names one test: {', '.join(carrying)}")
     if len(named) != len(set(named)):
         found.append("the same screen is named twice — each `screen:` line names a different one")
-    # A card that writes a screen test changes no screen, and refusing its named
-    # screens on that basis meant a new test could never run at the close that added it.
-    tests_here = rendered_tests_prefix()
-    if named and not any(is_interface(path) or (tests_here and path.startswith(tests_here)) for path in changed):
-        found.append(f"{len(named)} screen(s) named but neither a screen nor a screen test has changed — drop the `screen:` lines, or the card is not doing what it says")
     if not changed:
         found.append(f"nothing has changed since {TRUNK} — there is no card here yet")
     # Pictures, enforced rather than remembered. Two cards closed green in one batch
@@ -1088,10 +1113,6 @@ def problems(card: Path, text: str, changed: list[str], removed: set[str] | None
     # A card that names nothing unproven is a card claiming everything was proved,
     # which is usually true and always worth having said on purpose. A blank line is
     # neither: somebody started writing it and stopped.
-    if entries(text, "proof"):
-        # Silently ignoring it would be worse than refusing: the card would look
-        # like it named a screen test and would quietly close as Headless.
-        found.append("this card says `proof:` — that field is called `screen:` now, because it names a screen test and never held a picture")
     if any(not one for one in entries(text, "unproven")):
         found.append("`unproven:` is empty — name what nothing here could reach, or take the line out")
     if not any(path.startswith(mine) for path in changed):
@@ -1582,7 +1603,7 @@ def command_check(_args: argparse.Namespace) -> None:
         say("Run finish and it picks up from the merge; nothing is tested again")
         return
     changed = changed_files()
-    if found := problems(card, text, changed):
+    if found := problems(card, text, changed) + trunk_moved():
         raise Stop(f"{len(found)} thing(s) stand between this card and closing:\n" + "\n".join(f"  - {one}" for one in found))
     named = screen_tests(text)
     tier = tier_for(changed, named)
@@ -1691,7 +1712,7 @@ def run_tier(tier: str, named: list[str]) -> list[str]:
         with timed("headless"):
             headless = run(HEADLESS)
         if headless.returncode:
-            raise Stop("the headless suite failed:\n" + (headless.stdout or headless.stderr).strip())
+            raise Stop("the headless suite failed:\n" + told(headless))
         say("Headless Suite Testing passed — everything fast that renders nothing")
     else:
         # The one danger in letting this be empty, said at the volume it deserves.
@@ -1722,7 +1743,7 @@ def run_tier(tier: str, named: list[str]) -> list[str]:
         )
         raise Stop(
             f"{', '.join(named + swept)} did not all run and pass:\n"
-            + (rendered.stdout or rendered.stderr).strip()
+            + told(rendered)
             + inherited
         )
     ran = len(named) + len(swept)
@@ -1891,7 +1912,7 @@ def command_finish(_args: argparse.Namespace) -> None:
              publishing)
         return
     changed = changed_files()
-    if found := problems(card, text, changed):
+    if found := problems(card, text, changed) + trunk_moved():
         raise Stop(f"{len(found)} thing(s) stand between this card and closing:\n" + "\n".join(f"  - {one}" for one in found))
     # Asked again here, not only at start. Someone else can push while a card is open,
     # and without this the close merged and tagged into a divergence it then could not
@@ -1903,12 +1924,22 @@ def command_finish(_args: argparse.Namespace) -> None:
     named = screen_tests(text)
     tier = tier_for(changed, named)
     swept = run_tier(tier, named)
+    # The control's own tests, run here because no project's fast checks were
+    # guaranteed to: 7 projects never ran them, so a card could break the control
+    # and close green, and 2 ran them on every card for nothing. Only when one of
+    # its own files changed, so an ordinary card never pays for them.
+    if any(path in {f"control/{name}" for name in SYSTEM_FILES} for path in changed):
+        with timed("control"):
+            own = run([sys.executable, "-B", "-m", "unittest", "discover", "-s", where(CONTROL), "-p", "test_*.py"])
+        if own.returncode:
+            raise Stop("the control's own tests failed:\n" + told(own))
+        say("The control's own tests passed")
 
     # Decided next to the tag that will carry it, rather than reused from check: the
     # suite can run for many minutes, and another card may have taken the number.
     publishing = timed("publish")
     publishing.__enter__()
-    version, stepped = next_version(field(text, "bump"))
+    version, stepped = next_version(field(text, "bump") or "patch")
     if stepped:
         say(f"Stepped over {', '.join(stepped)} — {'that tag exists' if len(stepped) == 1 else 'those tags exist'} already and this history never reached {'it' if len(stepped) == 1 else 'them'}")
     product = any(not is_paperwork(path) for path in changed)
@@ -2008,7 +2039,7 @@ COMMANDS = {
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="One card: start, check, finish. control/README.md is the whole of it.")
     commands = parser.add_subparsers(dest="command", required=True)
     start = commands.add_parser("start", help="cut a branch and write a card")
     start.add_argument("title")

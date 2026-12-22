@@ -289,13 +289,6 @@ class AProjectWithNoScreenRunner(unittest.TestCase):
         found = loop.problems(Path("control/cards/x/card.md"), card, ["docs/notes.md", "control/cards/x/card.md"])
         self.assertTrue([one for one in found if "no screen test carries" in one], found)
 
-    def test_the_prefix_matches_nothing_rather_than_everything(self) -> None:
-        # `""` would be the tempting empty answer, and every path starts with it.
-        self.assertEqual(loop.rendered_tests_prefix(), "")
-        card = "# A title\n\nbump: patch\nscreen: @a-screen\n\nA body.\n"
-        found = loop.problems(Path("control/cards/x/card.md"), card, ["docs/notes.md", "control/cards/x/card.md"])
-        self.assertTrue([one for one in found if "neither a screen nor a screen test" in one], found)
-
     def test_a_screen_change_says_the_runner_is_missing(self) -> None:
         card = "# A title\n\nbump: patch\n\nA body.\n"
         found = loop.problems(Path("control/cards/x/card.md"), card, ["app/App.tsx", "control/cards/x/card.md"])
@@ -415,19 +408,6 @@ class ProjectIndependence(unittest.TestCase):
         ]
         self.assertEqual(offenders, [], "the trunk is calibrated as TRUNK; nothing should spell it out")
 
-    def test_the_screen_test_prefix_comes_from_the_calibrated_path(self) -> None:
-        # Its own path, for the same reason every other test here supplies its own:
-        # a project that answers RENDERED_TESTS with nothing has no prefix to
-        # derive, and this test would be reporting that rather than the rule.
-        kept = loop.RENDERED_TESTS
-        loop.RENDERED_TESTS = loop.ROOT / "app" / "screens"
-        try:
-            self.assertTrue(loop.rendered_tests_prefix().endswith("/"))
-            self.assertIn(loop.rendered_tests_prefix().rstrip("/"), loop.RENDERED_TESTS.as_posix())
-        finally:
-            loop.RENDERED_TESTS = kept
-
-
 class Pictures2(WithAnswers):
     """A card that changed a screen has to show it."""
 
@@ -469,17 +449,6 @@ class SayingWhatProvedIt(unittest.TestCase):
 class TheScreenField(unittest.TestCase):
     def test_a_card_names_its_screen_test_with_screen(self) -> None:
         self.assertEqual(loop.screen_test("# T\n\nbump: patch\nscreen: @tag\n\nBody.\n"), "@tag")
-
-    def test_the_old_name_is_refused_rather_than_ignored(self) -> None:
-        # Ignoring it would be worse: the card would look like it named a screen
-        # test and would quietly close as Headless.
-        found = loop.problems(
-            loop.CARDS / "a-card" / "card.md",
-            "# T\n\nbump: patch\nproof: @tag\n\nBody.\n",
-            ["control/cards/a-card/card.md"],
-            set(),
-        )
-        self.assertTrue(any("called `screen:` now" in one for one in found), found)
 
     def test_prose_saying_proof_is_still_prose(self) -> None:
         found = loop.problems(
@@ -917,8 +886,13 @@ class AnAnswerThisProjectHasNotGivenYet(unittest.TestCase):
         self.assertEqual(loop.answer("NOTHING_HAS_EVER_ANSWERED_THIS", ()), ())
 
     def test_an_answer_that_is_there_is_used(self) -> None:
-        # Whatever this project actually said, not the default handed in.
-        self.assertEqual(loop.answer("TRUNK", "not-this"), loop.project.TRUNK)
+        # An answer of its own rather than this project's: a project that never
+        # answered TRUNK made this test raise instead of assert.
+        setattr(loop.project, "AN_ANSWER_ONLY_THIS_TEST_GIVES", "given")
+        try:
+            self.assertEqual(loop.answer("AN_ANSWER_ONLY_THIS_TEST_GIVES", "not-this"), "given")
+        finally:
+            delattr(loop.project, "AN_ANSWER_ONLY_THIS_TEST_GIVES")
 
     def test_a_project_that_answered_nothing_at_all_still_loads(self) -> None:
         # The furthest version of the same problem: not a missing answer but a
@@ -2203,10 +2177,6 @@ class ACardCanSayTheChangeIsNotOneYouCanSee(WithAnswers):
         found = loop.problems(Path("control/cards/x/card.md"), card, self.files(self.SCREEN))
         self.assertTrue([one for one in found if "both" in one], found)
 
-    def test_it_cannot_be_claimed_when_no_screen_file_changed(self) -> None:
-        found = loop.problems(Path("control/cards/x/card.md"), self.CARD, self.files("docs/notes.md"))
-        self.assertTrue([one for one in found if "no screen file changed" in one], found)
-
     def test_the_tier_is_headless_because_nothing_is_named(self) -> None:
         self.assertEqual(loop.tier_for([self.SCREEN], []), "Headless")
 
@@ -2705,3 +2675,192 @@ class AHalfClosedCard(unittest.TestCase):
             said = loop_in(home, "finish")
             self.assertEqual(said.returncode, 0, said.stdout + said.stderr)
             self.assertNotIn("Picking up where the last finish stopped", said.stdout, said.stdout)
+
+
+class MainMovedWhileTheCardWasOpen(unittest.TestCase):
+    """Issue 0050: the close moved the card's branch back onto the trunk's tip and
+    committed the card's files as they were, so whatever the trunk gained while the
+    card was open — a record another session wrote, a fix merged meanwhile — was
+    committed as removed, without a word. Two brainstorm records were lost that way.
+
+    The issue's own steps: a card open, a new file committed on the trunk from
+    another worktree, then `finish`. The close must refuse and name what the trunk
+    gained; once the card takes it in, the close keeps both."""
+
+    def opened(self, room: Path) -> Path:
+        home = a_bare_project(room)
+        started = loop_in(home, "start", "A card while main moves")
+        self.assertEqual(started.returncode, 0, started.stdout + started.stderr)
+        (home / "control" / "cards" / "a-card-while-main-moves" / "card.md").write_text(
+            "# A card while main moves\n\nbump: patch\n\nA body.\n", encoding="utf-8")
+        (home / "src" / "thing.py").write_text("VALUE = 2\n", encoding="utf-8")
+        other = room / "trunk"
+        subprocess.run(["git", "worktree", "add", "-q", str(other), "main"],
+                       cwd=home, check=True, capture_output=True, text=True)
+        (other / "docs").mkdir()
+        (other / "docs" / "a-record.md").write_text("written on main meanwhile\n", encoding="utf-8")
+        for command in (["git", "add", "-A"], ["git", "commit", "--quiet", "-m", "A record written on main meanwhile"]):
+            subprocess.run(command, cwd=other, check=True, capture_output=True, text=True)
+        subprocess.run(["git", "worktree", "remove", str(other)],
+                       cwd=home, check=True, capture_output=True, text=True)
+        return home
+
+    def ask(self, home: Path, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(["git", *args], cwd=home, capture_output=True, text=True, check=False)
+
+    def test_the_close_refuses_and_names_what_the_trunk_gained(self) -> None:
+        with tempfile.TemporaryDirectory() as room:
+            home = self.opened(Path(room))
+            closed = loop_in(home, "finish")
+            said = closed.stdout + closed.stderr
+            self.assertEqual(self.ask(home, "cat-file", "-e", "main:docs/a-record.md").returncode, 0,
+                             "the record is gone from the trunk: " + said)
+            self.assertEqual(closed.returncode, 1, said)
+            self.assertIn("A record written on main meanwhile", said)
+            self.assertIn("git merge main", said)
+            self.assertEqual(self.ask(home, "tag", "--list").stdout.strip(), "", "a refused close tagged")
+
+    def test_check_says_so_before_the_close(self) -> None:
+        with tempfile.TemporaryDirectory() as room:
+            home = self.opened(Path(room))
+            checked = loop_in(home, "check")
+            said = checked.stdout + checked.stderr
+            self.assertEqual(checked.returncode, 1, said)
+            self.assertIn("A record written on main meanwhile", said)
+
+    def test_once_the_card_takes_the_trunk_in_the_close_keeps_both(self) -> None:
+        with tempfile.TemporaryDirectory() as room:
+            home = self.opened(Path(room))
+            for command in (["git", "add", "-A"], ["git", "commit", "--quiet", "-m", "part way"],
+                            ["git", "merge", "--quiet", "--no-edit", "main"]):
+                subprocess.run(command, cwd=home, check=True, capture_output=True, text=True)
+            closed = loop_in(home, "finish")
+            self.assertEqual(closed.returncode, 0, closed.stdout + closed.stderr)
+            self.assertEqual(self.ask(home, "show", "main:docs/a-record.md").stdout, "written on main meanwhile\n")
+            self.assertEqual(self.ask(home, "show", "main:src/thing.py").stdout, "VALUE = 2\n")
+            # One commit for the card, and it removes nothing.
+            removed = [line for line in self.ask(home, "diff", "--name-status", "main~1", "main").stdout.splitlines()
+                       if line.startswith("D")]
+            self.assertEqual(removed, [])
+            self.assertEqual(self.ask(home, "log", "-1", "--format=%s", "main").stdout.strip(), "A card while main moves")
+
+
+def a_card_open(home: Path, title: str, card: str) -> Path:
+    """A card started in `home`, its card written, and one product file changed."""
+    started = loop_in(home, "start", title)
+    assert started.returncode == 0, started.stdout + started.stderr
+    slug = loop.slugify(title)
+    (home / "control" / "cards" / slug / "card.md").write_text(card, encoding="utf-8")
+    (home / "src" / "thing.py").write_text("VALUE = 2\n", encoding="utf-8")
+    return home / "control" / "cards" / slug
+
+
+def answered(home: Path, answers: str) -> None:
+    """A `project.py` for this repository, committed so the tree is clean."""
+    (home / "control" / "project.py").write_text(answers, encoding="utf-8")
+    for command in (["git", "add", "-A"], ["git", "commit", "--quiet", "-m", "Answers"]):
+        subprocess.run(command, cwd=home, check=True, capture_output=True, text=True)
+
+
+class AFailedRunIsShownWhole(unittest.TestCase):
+    """`stdout or stderr` showed only the ordinary output whenever there was any,
+    so a failing test named on stderr under a build's chatter was never shown
+    (ModernEditorApp issues 0107 and 0108)."""
+
+    def test_the_error_stream_reaches_the_refusal(self) -> None:
+        with tempfile.TemporaryDirectory() as room:
+            home = a_bare_project(Path(room))
+            answered(home, 'HEADLESS = ["sh", "-c", "echo the build went fine; echo THE-REAL-ERROR >&2; exit 1"]\n')
+            a_card_open(home, "A card whose tests fail", "# A card whose tests fail\n\nbump: patch\n\nA body.\n")
+            closed = loop_in(home, "finish")
+            self.assertEqual(closed.returncode, 1, closed.stdout + closed.stderr)
+            self.assertIn("the build went fine", closed.stderr)
+            self.assertIn("THE-REAL-ERROR", closed.stderr)
+
+
+class ALeftOutBumpIsAPatch(WithAnswers):
+    """78 closes stopped on an empty `bump:`, and the answer is patch nearly every time."""
+
+    def test_no_bump_line_is_not_refused(self) -> None:
+        found = loop.problems(Path("control/cards/a-card/card.md"), "# T\n\nA body.\n", ["src/a.py", "control/cards/a-card/card.md"])
+        self.assertFalse([one for one in found if "bump" in one], found)
+
+    def test_a_card_with_no_bump_closes_as_a_patch(self) -> None:
+        with tempfile.TemporaryDirectory() as room:
+            home = a_bare_project(Path(room))
+            a_card_open(home, "A card with no bump", "# A card with no bump\n\nA body.\n")
+            closed = loop_in(home, "finish")
+            self.assertEqual(closed.returncode, 0, closed.stdout + closed.stderr)
+            tags = subprocess.run(["git", "tag", "--list"], cwd=home, capture_output=True, text=True).stdout.split()
+            self.assertEqual(tags, ["v0.0.1"])
+
+
+class AHarmlessExtraLineIsNotRefused(WithAnswers):
+    """140 closes stopped on a line that asked for nothing: an `unrendered:` on a
+    card with no screen change, or a `screen:` on a card whose screens did not move."""
+
+    def test_unrendered_with_no_screen_change_passes(self) -> None:
+        card = "# T\n\nbump: patch\nunrendered: only a note\n\nA body.\n"
+        found = loop.problems(Path("control/cards/a-card/card.md"), card, ["src/a.py", "control/cards/a-card/card.md"])
+        self.assertEqual(found, [])
+
+    def test_a_named_screen_with_no_screen_change_is_not_refused_for_that(self) -> None:
+        card = "# T\n\nbump: patch\nscreen: @a-screen\n\nA body.\n"
+        found = loop.problems(Path("control/cards/a-card/card.md"), card, ["docs/notes.md", "control/cards/a-card/card.md"])
+        self.assertFalse([one for one in found if "neither a screen" in one], found)
+
+
+class StartSendsWhatIsWaiting(unittest.TestCase):
+    """103 starts refused over commits main had not pushed, naming the one push
+    that fixed it. Start now sends it; a push that fails still refuses."""
+
+    def test_an_unpushed_main_is_sent_and_the_card_starts(self) -> None:
+        with tempfile.TemporaryDirectory() as room:
+            home = a_bare_project(Path(room))
+            remote = Path(room) / "remote.git"
+            for command in (["git", "init", "--quiet", "--bare", str(remote)], ["git", "remote", "add", "origin", str(remote)],
+                            ["git", "push", "--quiet", "-u", "origin", "main"]):
+                subprocess.run(command, cwd=home, check=True, capture_output=True, text=True)
+            (home / "docs").mkdir()
+            (home / "docs" / "a-note.md").write_text("a note\n", encoding="utf-8")
+            for command in (["git", "add", "-A"], ["git", "commit", "--quiet", "-m", "A note on main"]):
+                subprocess.run(command, cwd=home, check=True, capture_output=True, text=True)
+            started = loop_in(home, "start", "A card after a note")
+            self.assertEqual(started.returncode, 0, started.stdout + started.stderr)
+            local = subprocess.run(["git", "rev-parse", "main"], cwd=home, capture_output=True, text=True).stdout
+            sent = subprocess.run(["git", "rev-parse", "main"], cwd=remote, capture_output=True, text=True).stdout
+            self.assertEqual(local, sent)
+
+
+class TheControlsOwnTestsRunWhenItChanges(unittest.TestCase):
+    """7 projects never ran these tests, so a card could break the control and close
+    green; 2 ran them on every card. They run on the close of a card that changes a
+    system file, and only then. A stand-in suite keeps this from running itself."""
+
+    def close_with(self, suite: str) -> subprocess.CompletedProcess[str]:
+        with tempfile.TemporaryDirectory() as room:
+            home = a_bare_project(Path(room))
+            a_card_open(home, "A card that changes the control",
+                        "# A card that changes the control\n\nbump: patch\ncontrol: a test of the close\n\nA body.\n")
+            (home / "control" / "test_loop.py").write_text(
+                f"import unittest\n\nclass Stand(unittest.TestCase):\n    def test_the_control(self):\n        {suite}\n",
+                encoding="utf-8")
+            return loop_in(home, "finish")
+
+    def test_a_broken_control_cannot_close(self) -> None:
+        closed = self.close_with("self.fail('THE-CONTROL-IS-BROKEN')")
+        self.assertEqual(closed.returncode, 1, closed.stdout + closed.stderr)
+        self.assertIn("THE-CONTROL-IS-BROKEN", closed.stderr)
+
+    def test_a_sound_control_closes_and_says_so(self) -> None:
+        closed = self.close_with("pass")
+        self.assertEqual(closed.returncode, 0, closed.stdout + closed.stderr)
+        self.assertIn("own tests passed", closed.stdout)
+
+
+class TheHelpIsShort(unittest.TestCase):
+    """About 300 calls read `--help` piped into `head`; it printed the module's whole docstring."""
+
+    def test_help_fits_a_glance(self) -> None:
+        helped = subprocess.run([sys.executable, str(loop.CONTROL / "loop.py"), "--help"], capture_output=True, text=True, check=False)
+        self.assertLess(len(helped.stdout.splitlines()), 20, helped.stdout)

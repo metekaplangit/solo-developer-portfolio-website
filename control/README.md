@@ -12,7 +12,8 @@ python3 control/loop.py check
 python3 control/loop.py finish
 ```
 
-`start` cuts a branch and makes your workshop. `check` says what would stop the
+`start` sends anything main has not pushed yet, cuts a branch and makes your
+workshop. `check` says what would stop the
 card closing, in under a second, writing nothing. `finish` runs the tests, works
 out the version, commits, merges, tags and pushes — or puts everything back
 exactly as it was.
@@ -88,6 +89,7 @@ whoever reads this in a year, not for a machine.
 A heading, two fields, and prose. That is the whole contract.
 
 - **`bump:`** — `minor` when a user can newly do something, `patch` otherwise.
+  Left out, it is `patch`.
 - **`screen:`** — a screen test that opens something you changed. **Repeatable:
   one line per screen**, as many as the work touched. Leave it out entirely when
   nothing a player sees has changed. It names a *test*, never a picture — pictures
@@ -98,8 +100,7 @@ A heading, two fields, and prose. That is the whole contract.
   `screen:` is required and no pictures are — and nothing else moves; the fast
   checks still run complete. Give the reason, because it is carried onto the
   commit. It is trusted, and it has to be: the control cannot look at a screen.
-  It is refused beside a `screen:` line, and refused on a card that changed no
-  screen file at all, since nothing was going to be asked for.
+  It is refused beside a `screen:` line.
 - **`control:`** — required, and only, on a card that changes one of the four
   system files. One line saying why this change is allowed: the command that
   refused, or that it was asked for. It is carried onto the commit, so the log
@@ -241,7 +242,8 @@ it, add yours when your change is somewhere new.
 | **Whole** | all of the above plus every screen test | never from here — ask for it by name |
 
 A card that touched only `control/`, `docs/` or `reviews/` runs nothing and says
-`no tier ran`.
+`no tier ran`. A card that changes one of the four system files also runs the
+control's own tests at the close, so no project needs them in its fast checks.
 
 A screen nobody names can go red and stay red while every close prints green.
 That is not a worry, it is a thing that happened: 2 of them once did for 6 cards,
